@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Silent Room of Peace - Moving On Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            background-color: #1a1a1a;
+            border: 3px solid #333;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+            cursor: crosshair;
+        }
+        
+        .game-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 10px;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: space-between;
+            z-index: 10;
+        }
+        
+        .lives {
+            display: flex;
+            align-items: center;
+        }
+        
+        .heart {
+            color: #ff4d4d;
+            font-size: 24px;
+            margin-left: 5px;
+        }
+        
+        .level {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .maze {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background-color: #222;
+        }
+        
+        .cell {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+        }
+        
+        .wall {
+            background-color: #444;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        
+        .path {
+            background-color: #1a1a1a;
+        }
+        
+        .player {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background-color: #4d94ff;
+            border-radius: 50%;
+            z-index: 5;
+            transition: all 0.2s;
+            box-shadow: 0 0 10px rgba(77, 148, 255, 0.7);
+        }
+        
+        .zombie {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background-color: #ff4d4d;
+            border-radius: 50%;
+            z-index: 4;
+            transition: all 0.5s;
+            box-shadow: 0 0 10px rgba(255, 77, 77, 0.7);
+        }
+        
+        .exit {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background-color: #33cc33;
+            border-radius: 50%;
+            z-index: 3;
+            box-shadow: 0 0 15px rgba(51, 204, 51, 0.7);
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .game-over, .level-complete {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            display: none;
+        }
+        
+        .game-over h2, .level-complete h2 {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+        
+        .game-over h2 {
+            color: #ff4d4d;
+        }
+        
+        .level-complete h2 {
+            color: #33cc33;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            background-color: #4d94ff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 18px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background-color 0.3s;
+        }
+        
+        .btn:hover {
+            background-color: #3a7acc;
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #ffcc00;
+            z-index: 15;
+        }
+        
+        .ai-voice {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 10px 15px;
+            border-radius: 10px;
+            max-width: 300px;
+            z-index: 10;
+            display: none;
+        }
+        
+        .ai-voice.active {
+            display: block;
+            animation: fadeInOut 4s forwards;
+        }
+        
+        @keyframes fadeInOut {
+            0% { opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        
+        .instructions {
+            margin-bottom: 20px;
+            text-align: center;
+            max-width: 800px;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .control-key {
+            display: inline-block;
+            padding: 8px 12px;
+            background-color: #333;
+            border-radius: 5px;
+            margin: 0 5px;
+            font-weight: bold;
+        }
+        
+        .control-group {
+            display: flex;
+            align-items: center;
+            margin: 0 10px;
+        }
+        
+        /* Power-up styles */
+        .powerup {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            z-index: 6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            animation: float 2s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .powerup-lightning {
+            background-color: #ffeb3b;
+            box-shadow: 0 0 15px rgba(255, 235, 59, 0.7);
+        }
+        
+        .powerup-poison {
+            background-color: #9c27b0;
+            box-shadow: 0 0 15px rgba(156, 39, 176, 0.7);
+        }
+        
+        .powerup-flamethrower {
+            background-color: #ff5722;
+            box-shadow: 0 0 15px rgba(255, 87, 34, 0.7);
+        }
+        
+        .powerup-ice {
+            background-color: #03a9f4;
+            box-shadow: 0 0 15px rgba(3, 169, 244, 0.7);
+        }
+        
+        .powerup-life {
+            background-color: #e91e63;
+            box-shadow: 0 0 15px rgba(233, 30, 99, 0.7);
+        }
+        
+        .powerup-chain {
+            background-color: #795548;
+            box-shadow: 0 0 15px rgba(121, 85, 72, 0.7);
+        }
+        
+        /* Power-up inventory */
+        .powerup-inventory {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 10;
+        }
+        
+        .inventory-slot {
+            width: 40px;
+            height: 40px;
+            background-color: rgba(0, 0, 0, 0.7);
+            border: 2px solid #444;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        
+        .inventory-slot.active {
+            border-color: #4d94ff;
+            box-shadow: 0 0 10px rgba(77, 148, 255, 0.7);
+        }
+        
+        /* Projectile styles */
+        .projectile {
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            background-color: #ffff00;
+            border-radius: 50%;
+            z-index: 7;
+            box-shadow: 0 0 10px rgba(255, 255, 0, 0.8);
+        }
+        
+        .flame {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle, #ff5722 0%, #ff9800 50%, transparent 70%);
+            border-radius: 50%;
+            z-index: 7;
+        }
+        
+        .ice-effect {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle, #03a9f4 0%, #81d4fa 50%, transparent 70%);
+            border-radius: 50%;
+            z-index: 7;
+        }
+        
+        .lightning-effect {
+            position: absolute;
+            width: 5px;
+            height: 100px;
+            background: linear-gradient(to bottom, transparent, #ffeb3b, #ffffff);
+            z-index: 8;
+            animation: lightning 0.5s;
+        }
+        
+        @keyframes lightning {
+            0% { opacity: 0; }
+            50% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        
+        .poison-effect {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle, #9c27b0 0%, #ce93d8 50%, transparent 70%);
+            border-radius: 50%;
+            z-index: 7;
+        }
+        
+        .chain-effect {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background-color: #795548;
+            border-radius: 5px;
+            z-index: 7;
+            animation: chainBreak 1s;
+        }
+        
+        @keyframes chainBreak {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+        
+        /* Zombie state indicators */
+        .zombie-stunned {
+            animation: stunned 1s infinite;
+        }
+        
+        @keyframes stunned {
+            0% { transform: scale(1); }
+            50% { transform: scale(0.8); }
+            100% { transform: scale(1); }
+        }
+        
+        .zombie-frozen {
+            background-color: #81d4fa !important;
+            box-shadow: 0 0 15px rgba(3, 169, 244, 0.7) !important;
+        }
+        
+        .zombie-poisoned {
+            background-color: #ce93d8 !important;
+            box-shadow: 0 0 15px rgba(156, 39, 176, 0.7) !important;
+        }
+        
+        .zombie-aggressive {
+            animation: aggressive 0.5s infinite;
+        }
+        
+        @keyframes aggressive {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        
+        /* Shooting direction indicator */
+        .shooting-line {
+            position: absolute;
+            height: 2px;
+            background-color: rgba(255, 255, 255, 0.7);
+            transform-origin: left center;
+            z-index: 6;
+            pointer-events: none;
+        }
+        
+        .shooting-arrow {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #ffffff;
+            clip-path: polygon(0% 0%, 75% 50%, 0% 100%, 25% 50%);
+            z-index: 7;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="instructions">
+        <h1>Silent Room of Peace - Moving On Game</h1>
+        <p>You're the third party trying to move on from your exes (zombies). Find the exit to level up!</p>
+        <p>Avoid the zombies or you'll lose a life. Game over when you run out of lives!</p>
+        <p>Move with arrow keys and click to shoot in any direction!</p>
+    </div>
+    
+    <div class="game-container">
+        <div class="game-header">
+            <div class="lives">
+                Lives: <span id="lives-container"></span>
+            </div>
+            <div class="level">
+                Level: <span id="current-level">1</span>
+            </div>
+        </div>
+        
+        <div class="maze" id="maze">
+            <div class="player" id="player"></div>
+            <div class="shooting-line" id="shooting-line"></div>
+            <div class="shooting-arrow" id="shooting-arrow"></div>
+        </div>
+        
+        <div class="ai-voice" id="ai-voice"></div>
+        
+        <div class="powerup-inventory" id="powerup-inventory">
+            <div class="inventory-slot" id="slot-1"></div>
+            <div class="inventory-slot" id="slot-2"></div>
+            <div class="inventory-slot" id="slot-3"></div>
+        </div>
+        
+        <div class="game-over" id="game-over">
+            <h2>GAME OVER</h2>
+            <p>You couldn't move on from your exes...</p>
+            <button class="btn" id="restart-btn">Try Again</button>
+        </div>
+        
+        <div class="level-complete" id="level-complete">
+            <h2>LEVEL COMPLETE!</h2>
+            <p>You've successfully moved on!</p>
+            <button class="btn" id="next-level-btn">Next Level</button>
+        </div>
+    </div>
+    
+    <div class="controls">
+        <div class="control-group">
+            <span class="control-key">↑</span>
+            <span class="control-key">↓</span>
+            <span class="control-key">←</span>
+            <span class="control-key">→</span>
+            <span>Move</span>
+        </div>
+        <div class="control-group">
+            <span class="control-key">Click</span>
+            <span>Fire</span>
+        </div>
+        <div class="control-group">
+            <span class="control-key">1-3</span>
+            <span>Select Power</span>
+        </div>
+    </div>
+    
+    <script>
+        // Game variables
+        let currentLevel = 1;
+        let playerLives = 3;
+        let gameActive = true;
+        let playerPosition = { x: 1, y: 1 };
+        let zombies = [];
+        let exitPosition = { x: 0, y: 0 };
+        let mazeLayout = [];
+        let cellSize = 40;
+        let powerups = [];
+        let playerInventory = [null, null, null];
+        let activePowerupSlot = 0;
+        let projectiles = [];
+        let zombieAggressionTimer = 0;
+        let mouseX = 0;
+        let mouseY = 0;
+        let playerCenterX = 0;
+        let playerCenterY = 0;
+        
+        // Power-up types
+        const POWERUP_TYPES = {
+            LIGHTNING: { emoji: '⚡', class: 'powerup-lightning', name: 'Lightning' },
+            POISON: { emoji: '☠️', class: 'powerup-poison', name: 'Poison' },
+            FLAMETHROWER: { emoji: '🔥', class: 'powerup-flamethrower', name: 'Flamethrower' },
+            ICE: { emoji: '❄️', class: 'powerup-ice', name: 'Ice Breaker' },
+            LIFE: { emoji: '❤️', class: 'powerup-life', name: 'Extra Life' },
+            CHAIN: { emoji: '⛓️', class: 'powerup-chain', name: 'Blocking Chains' }
+        };
+        
+        // Sound effects (using Web Audio API for simple sounds)
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(frequency, duration, type = 'sine') {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.type = type;
+            oscillator.frequency.value = frequency;
+            gainNode.gain.value = 0.2;
+            
+            oscillator.start();
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+        
+        function playZombieSound() {
+            playSound(150, 0.3, 'sawtooth');
+        }
+        
+        function playMoveSound() {
+            playSound(300, 0.1);
+        }
+        
+        function playWinSound() {
+            playSound(523.25, 0.2); // C5
+            setTimeout(() => playSound(659.25, 0.2), 200); // E5
+            setTimeout(() => playSound(783.99, 0.4), 400); // G5
+        }
+        
+        function playLoseSound() {
+            playSound(200, 0.5, 'sawtooth');
+            setTimeout(() => playSound(150, 0.5, 'sawtooth'), 200);
+            setTimeout(() => playSound(100, 0.8, 'sawtooth'), 400);
+        }
+        
+        function playPowerupSound() {
+            playSound(800, 0.2);
+            setTimeout(() => playSound(1000, 0.2), 100);
+            setTimeout(() => playSound(1200, 0.3), 200);
+        }
+        
+        function playShootSound() {
+            playSound(400, 0.1);
+            setTimeout(() => playSound(350, 0.1), 50);
+        }
+        
+        function playLightningSound() {
+            playSound(100, 0.1, 'square');
+            setTimeout(() => playSound(150, 0.2, 'square'), 50);
+            setTimeout(() => playSound(200, 0.3, 'square'), 100);
+        }
+        
+        function playFireSound() {
+            playSound(300, 0.2, 'sawtooth');
+            setTimeout(() => playSound(250, 0.3, 'sawtooth'), 100);
+        }
+        
+        function playIceSound() {
+            playSound(600, 0.3);
+            setTimeout(() => playSound(500, 0.3), 150);
+        }
+        
+        function playPoisonSound() {
+            playSound(200, 0.3, 'triangle');
+            setTimeout(() => playSound(150, 0.4, 'triangle'), 200);
+        }
+        
+        function playChainSound() {
+            playSound(100, 0.1, 'square');
+            setTimeout(() => playSound(150, 0.1, 'square'), 100);
+            setTimeout(() => playSound(200, 0.2, 'square'), 200);
+        }
+        
+        // AI voice messages
+        function showAIVoice(message) {
+            const aiVoice = document.getElementById('ai-voice');
+            aiVoice.textContent = message;
+            aiVoice.classList.add('active');
+            
+            // Also speak the message using Web Speech API if available
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(message);
+                utterance.lang = 'en-US';
+                speechSynthesis.speak(utterance);
+            }
+            
+            setTimeout(() => {
+                aiVoice.classList.remove('active');
+            }, 4000);
+        }
+        
+        // Maze layouts for different levels
+        const levels = [
+            // Level 1
+            [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1],
+                [1,0,1,0,1,0,1,1,1,1,1,1,1,0,1,0,1,1,0,1],
+                [1,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,1],
+                [1,0,1,1,1,1,1,1,1,0,1,0,1,1,1,1,1,0,1,1],
+                [1,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,1],
+                [1,1,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,1,0,1],
+                [1,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0,0,1],
+                [1,0,1,1,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,1],
+                [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+                [1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,0,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1],
+                [1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+            ],
+            // Level 2
+            [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,1],
+                [1,0,1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,1,0,1],
+                [1,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,0,1],
+                [1,1,1,0,1,1,1,1,1,0,1,1,1,1,1,0,1,1,1,1],
+                [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+                [1,0,1,1,1,1,1,1,1,0,1,0,1,1,1,1,1,1,0,1],
+                [1,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0,0,1],
+                [1,1,1,1,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,1],
+                [1,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,1],
+                [1,0,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,0,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+            ],
+            // Level 3
+            [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1],
+                [1,0,1,0,1,0,1,1,1,1,1,1,1,0,1,0,1,1,0,1],
+                [1,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,1],
+                [1,0,1,1,1,1,1,1,1,0,1,0,1,1,1,1,1,0,1,1],
+                [1,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,1],
+                [1,1,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,1,0,1],
+                [1,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0,0,1],
+                [1,0,1,1,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,1],
+                [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+                [1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,0,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1],
+                [1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,0,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+            ]
+        ];
+        
+        // Initialize the game
+        function initGame() {
+            // Reset game state
+            gameActive = true;
+            playerPosition = { x: 1, y: 1 };
+            zombies = [];
+            powerups = [];
+            playerInventory = [null, null, null];
+            activePowerupSlot = 0;
+            projectiles = [];
+            zombieAggressionTimer = 0;
+            
+            // Get the maze layout for the current level
+            mazeLayout = levels[(currentLevel - 1) % levels.length];
+            
+            // Create the maze
+            createMaze();
+            
+            // Update lives display
+            updateLivesDisplay();
+            
+            // Update level display
+            document.getElementById('current-level').textContent = currentLevel;
+            
+            // Update inventory display
+            updateInventoryDisplay();
+            
+            // Show welcome message
+            if (currentLevel === 1) {
+                showAIVoice("Welcome to the Silent Room of Peace. You're the third party trying to move on from your exes. Find the exit to level up! Move with arrow keys and click to shoot!");
+            } else {
+                showAIVoice(`Level ${currentLevel}. Keep moving forward and don't let your past hold you back!`);
+            }
+            
+            // Start the game loop
+            gameLoop();
+        }
+        
+        // Create the maze based on the layout
+        function createMaze() {
+            const maze = document.getElementById('maze');
+            maze.innerHTML = '<div class="player" id="player"></div><div class="shooting-line" id="shooting-line"></div><div class="shooting-arrow" id="shooting-arrow"></div>';
+            
+            // Create cells
+            for (let y = 0; y < mazeLayout.length; y++) {
+                for (let x = 0; x < mazeLayout[y].length; x++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.style.left = `${x * cellSize}px`;
+                    cell.style.top = `${y * cellSize}px`;
+                    
+                    if (mazeLayout[y][x] === 1) {
+                        cell.classList.add('wall');
+                    } else {
+                        cell.classList.add('path');
+                        
+                        // Place zombies in some paths
+                        if (Math.random() < 0.1 && !(x === 1 && y === 1)) {
+                            const zombie = {
+                                x: x,
+                                y: y,
+                                element: document.createElement('div'),
+                                state: 'normal', // normal, stunned, frozen, poisoned, aggressive
+                                stateTimer: 0,
+                                health: 1
+                            };
+                            zombie.element.className = 'zombie';
+                            zombie.element.style.left = `${x * cellSize + 5}px`;
+                            zombie.element.style.top = `${y * cellSize + 5}px`;
+                            maze.appendChild(zombie.element);
+                            zombies.push(zombie);
+                        }
+                        
+                        // Place power-ups
+                        if (Math.random() < 0.05 && !(x === 1 && y === 1)) {
+                            const powerupTypes = Object.keys(POWERUP_TYPES);
+                            const randomType = powerupTypes[Math.floor(Math.random() * powerupTypes.length)];
+                            const powerup = {
+                                x: x,
+                                y: y,
+                                type: randomType,
+                                element: document.createElement('div')
+                            };
+                            powerup.element.className = `powerup ${POWERUP_TYPES[randomType].class}`;
+                            powerup.element.textContent = POWERUP_TYPES[randomType].emoji;
+                            powerup.element.style.left = `${x * cellSize + 5}px`;
+                            powerup.element.style.top = `${y * cellSize + 5}px`;
+                            maze.appendChild(powerup.element);
+                            powerups.push(powerup);
+                        }
+                        
+                        // Place exit
+                        if (x === mazeLayout[y].length - 2 && y === mazeLayout.length - 2) {
+                            exitPosition = { x: x, y: y };
+                            const exit = document.createElement('div');
+                            exit.className = 'exit';
+                            exit.style.left = `${x * cellSize + 5}px`;
+                            exit.style.top = `${y * cellSize + 5}px`;
+                            maze.appendChild(exit);
+                        }
+                    }
+                    
+                    maze.appendChild(cell);
+                }
+            }
+            
+            // Position player
+            updatePlayerPosition();
+            
+            // Add mouse event listeners for shooting
+            const gameContainer = document.querySelector('.game-container');
+            gameContainer.addEventListener('mousemove', handleMouseMove);
+            gameContainer.addEventListener('click', handleClick);
+        }
+        
+        // Handle mouse movement for shooting direction
+        function handleMouseMove(event) {
+            if (!gameActive) return;
+            
+            const maze = document.getElementById('maze');
+            const rect = maze.getBoundingClientRect();
+            
+            // Calculate mouse position relative to the maze
+            mouseX = event.clientX - rect.left;
+            mouseY = event.clientY - rect.top;
+            
+            // Update shooting direction indicator
+            updateShootingIndicator();
+        }
+        
+        // Handle mouse click for shooting
+        function handleClick(event) {
+            if (!gameActive) return;
+            
+            // Shoot in the direction of the mouse
+            const maze = document.getElementById('maze');
+            const rect = maze.getBoundingClientRect();
+            
+            // Calculate mouse position relative to the maze
+            const clickX = event.clientX - rect.left;
+            const clickY = event.clientY - rect.top;
+            
+            // Calculate direction from player to mouse
+            const dx = clickX - playerCenterX;
+            const dy = clickY - playerCenterY;
+            
+            let direction;
+            if (Math.abs(dx) > Math.abs(dy)) {
+                direction = dx > 0 ? 'right' : 'left';
+            } else {
+                direction = dy > 0 ? 'down' : 'up';
+            }
+            
+            shoot(direction);
+        }
+        
+        // Update shooting direction indicator
+        function updateShootingIndicator() {
+            const player = document.getElementById('player');
+            const shootingLine = document.getElementById('shooting-line');
+            const shootingArrow = document.getElementById('shooting-arrow');
+            
+            // Calculate player center position
+            playerCenterX = playerPosition.x * cellSize + 20;
+            playerCenterY = playerPosition.y * cellSize + 20;
+            
+            // Calculate distance and angle from player to mouse
+            const dx = mouseX - playerCenterX;
+            const dy = mouseY - playerCenterY;
+            const distance = Math.min(Math.sqrt(dx * dx + dy * dy), 100); // Limit line length
+            const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+            
+            // Update shooting line
+            shootingLine.style.left = `${playerCenterX}px`;
+            shootingLine.style.top = `${playerCenterY}px`;
+            shootingLine.style.width = `${distance}px`;
+            shootingLine.style.transform = `rotate(${angle}deg)`;
+            
+            // Update shooting arrow
+            shootingArrow.style.left = `${playerCenterX + Math.cos(angle * Math.PI / 180) * distance - 5}px`;
+            shootingArrow.style.top = `${playerCenterY + Math.sin(angle * Math.PI / 180) * distance - 5}px`;
+            shootingArrow.style.transform = `rotate(${angle}deg)`;
+        }
+        
+        // Update player position on screen
+        function updatePlayerPosition() {
+            const player = document.getElementById('player');
+            player.style.left = `${playerPosition.x * cellSize + 5}px`;
+            player.style.top = `${playerPosition.y * cellSize + 5}px`;
+            
+            // Update player center position
+            playerCenterX = playerPosition.x * cellSize + 20;
+            playerCenterY = playerPosition.y * cellSize + 20;
+        }
+        
+        // Update lives display
+        function updateLivesDisplay() {
+            const livesContainer = document.getElementById('lives-container');
+            livesContainer.innerHTML = '';
+            
+            for (let i = 0; i < playerLives; i++) {
+                const heart = document.createElement('span');
+                heart.className = 'heart';
+                heart.textContent = '♥';
+                livesContainer.appendChild(heart);
+            }
+        }
+        
+        // Update inventory display
+        function updateInventoryDisplay() {
+            for (let i = 0; i < 3; i++) {
+                const slot = document.getElementById(`slot-${i + 1}`);
+                if (playerInventory[i]) {
+                    slot.textContent = POWERUP_TYPES[playerInventory[i]].emoji;
+                    if (i === activePowerupSlot) {
+                        slot.classList.add('active');
+                    } else {
+                        slot.classList.remove('active');
+                    }
+                } else {
+                    slot.textContent = '';
+                    slot.classList.remove('active');
+                }
+            }
+        }
+        
+        // Move player with arrow keys
+        function movePlayer(dx, dy) {
+            if (!gameActive) return;
+            
+            const newX = playerPosition.x + dx;
+            const newY = playerPosition.y + dy;
+            
+            // Check if the new position is valid (not a wall)
+            if (newX >= 0 && newX < mazeLayout[0].length && 
+                newY >= 0 && newY < mazeLayout.length && 
+                mazeLayout[newY][newX] === 0) {
+                
+                playerPosition.x = newX;
+                playerPosition.y = newY;
+                updatePlayerPosition();
+                playMoveSound();
+                
+                // Check if player collected a power-up
+                checkPowerupCollection();
+                
+                // Check if player reached the exit
+                if (playerPosition.x === exitPosition.x && playerPosition.y === exitPosition.y) {
+                    levelComplete();
+                    return;
+                }
+                
+                // Check if player collided with a zombie
+                checkZombieCollision();
+            }
+        }
+        
+        // Check if player collected a power-up
+        function checkPowerupCollection() {
+            for (let i = powerups.length - 1; i >= 0; i--) {
+                const powerup = powerups[i];
+                if (playerPosition.x === powerup.x && playerPosition.y === powerup.y) {
+                    // Add to inventory if there's space
+                    for (let j = 0; j < 3; j++) {
+                        if (!playerInventory[j]) {
+                            playerInventory[j] = powerup.type;
+                            activePowerupSlot = j;
+                            updateInventoryDisplay();
+                            playPowerupSound();
+                            showAIVoice(`You collected ${POWERUP_TYPES[powerup.type].name}! Press ${j + 1} to select it.`);
+                            
+                            // Remove power-up from maze
+                            powerup.element.remove();
+                            powerups.splice(i, 1);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Move zombies
+        function moveZombies() {
+            if (!gameActive) return;
+            
+            zombies.forEach(zombie => {
+                // Skip if zombie is stunned or frozen
+                if (zombie.state === 'stunned' || zombie.state === 'frozen') {
+                    return;
+                }
+                
+                // Simple AI: move towards player if possible
+                const dx = playerPosition.x - zombie.x;
+                const dy = playerPosition.y - zombie.y;
+                
+                let moveX = 0;
+                let moveY = 0;
+                
+                // Decide which direction to move
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    moveX = dx > 0 ? 1 : -1;
+                } else {
+                    moveY = dy > 0 ? 1 : -1;
+                }
+                
+                // Try to move in the chosen direction
+                const newX = zombie.x + moveX;
+                const newY = zombie.y + moveY;
+                
+                if (newX >= 0 && newX < mazeLayout[0].length && 
+                    newY >= 0 && newY < mazeLayout.length && 
+                    mazeLayout[newY][newX] === 0) {
+                    
+                    zombie.x = newX;
+                    zombie.y = newY;
+                    zombie.element.style.left = `${newX * cellSize + 5}px`;
+                    zombie.element.style.top = `${newY * cellSize + 5}px`;
+                } else {
+                    // If can't move in the chosen direction, try the other one
+                    if (moveX !== 0) {
+                        moveX = 0;
+                        moveY = dy > 0 ? 1 : -1;
+                    } else {
+                        moveY = 0;
+                        moveX = dx > 0 ? 1 : -1;
+                    }
+                    
+                    const altX = zombie.x + moveX;
+                    const altY = zombie.y + moveY;
+                    
+                    if (altX >= 0 && altX < mazeLayout[0].length && 
+                        altY >= 0 && altY < mazeLayout.length && 
+                        mazeLayout[altY][altX] === 0) {
+                        
+                        zombie.x = altX;
+                        zombie.y = altY;
+                        zombie.element.style.left = `${altX * cellSize + 5}px`;
+                        zombie.element.style.top = `${altY * cellSize + 5}px`;
+                    }
+                }
+            });
+            
+            // Check for collisions after moving zombies
+            checkZombieCollision();
+        }
+        
+        // Check if player collided with a zombie
+        function checkZombieCollision() {
+            for (const zombie of zombies) {
+                if (playerPosition.x === zombie.x && playerPosition.y === zombie.y) {
+                    playerHit();
+                    break;
+                }
+            }
+        }
+        
+        // Player hit by a zombie
+        function playerHit() {
+            playerLives--;
+            updateLivesDisplay();
+            playZombieSound();
+            
+            if (playerLives <= 0) {
+                gameOver();
+            } else {
+                showAIVoice(`Ouch! You've been bitten by an ex. ${playerLives} ${playerLives === 1 ? 'life' : 'lives'} remaining.`);
+                
+                // Reset player position
+                playerPosition = { x: 1, y: 1 };
+                updatePlayerPosition();
+            }
+        }
+        
+        // Shoot projectile
+        function shoot(direction) {
+            if (!gameActive) return;
+            
+            // Check if player has a power-up selected
+            if (playerInventory[activePowerupSlot]) {
+                usePowerup(playerInventory[activePowerupSlot], direction);
+                playerInventory[activePowerupSlot] = null;
+                updateInventoryDisplay();
+                return;
+            }
+            
+            // Regular shooting
+            playShootSound();
+            
+            // Create projectile
+            const projectile = {
+                x: playerPosition.x,
+                y: playerPosition.y,
+                direction: direction,
+                element: document.createElement('div')
+            };
+            projectile.element.className = 'projectile';
+            projectile.element.style.left = `${projectile.x * cellSize + 12.5}px`;
+            projectile.element.style.top = `${projectile.y * cellSize + 12.5}px`;
+            document.getElementById('maze').appendChild(projectile.element);
+            projectiles.push(projectile);
+            
+            // Make zombies aggressive
+            makeZombiesAggressive();
+            
+            // Move projectile
+            const moveProjectile = () => {
+                if (!gameActive) return;
+                
+                // Move in the specified direction
+                switch(direction) {
+                    case 'up':
+                        projectile.y -= 1;
+                        break;
+                    case 'down':
+                        projectile.y += 1;
+                        break;
+                    case 'left':
+                        projectile.x -= 1;
+                        break;
+                    case 'right':
+                        projectile.x += 1;
+                        break;
+                }
+                
+                projectile.element.style.left = `${projectile.x * cellSize + 12.5}px`;
+                projectile.element.style.top = `${projectile.y * cellSize + 12.5}px`;
+                
+                // Check if projectile hit a wall or went out of bounds
+                if (projectile.x < 0 || projectile.x >= mazeLayout[0].length || 
+                    projectile.y < 0 || projectile.y >= mazeLayout.length || 
+                    mazeLayout[projectile.y][projectile.x] === 1) {
+                    projectile.element.remove();
+                    projectiles.splice(projectiles.indexOf(projectile), 1);
+                    return;
+                }
+                
+                // Check if projectile hit a zombie
+                for (let i = zombies.length - 1; i >= 0; i--) {
+                    const zombie = zombies[i];
+                    if (projectile.x === zombie.x && projectile.y === zombie.y) {
+                        // Remove zombie
+                        zombie.element.remove();
+                        zombies.splice(i, 1);
+                        
+                        // Remove projectile
+                        projectile.element.remove();
+                        projectiles.splice(projectiles.indexOf(projectile), 1);
+                        
+                        playZombieSound();
+                        showAIVoice("You got rid of one of your exes!");
+                        return;
+                    }
+                }
+                
+                // Continue moving projectile
+                setTimeout(moveProjectile, 100);
+            };
+            
+            setTimeout(moveProjectile, 100);
+        }
+        
+        // Make zombies aggressive
+        function makeZombiesAggressive() {
+            zombieAggressionTimer = 5; // 5 seconds of aggression
+            
+            zombies.forEach(zombie => {
+                if (zombie.state !== 'frozen' && zombie.state !== 'stunned') {
+                    zombie.state = 'aggressive';
+                    zombie.element.classList.add('zombie-aggressive');
+                }
+            });
+            
+            showAIVoice("The zombies heard your shot! They're coming for you faster!");
+        }
+        
+        // Use power-up
+        function usePowerup(type, direction) {
+            switch(type) {
+                case 'LIGHTNING':
+                    useLightning();
+                    break;
+                case 'POISON':
+                    usePoison();
+                    break;
+                case 'FLAMETHROWER':
+                    useFlamethrower(direction);
+                    break;
+                case 'ICE':
+                    useIce();
+                    break;
+                case 'LIFE':
+                    useLife();
+                    break;
+                case 'CHAIN':
+                    useChain();
+                    break;
+            }
+        }
+        
+        // Lightning power-up: Stuns all zombies
+        function useLightning() {
+            playLightningSound();
+            showAIVoice("Lightning strike! All zombies are stunned!");
+            
+            zombies.forEach(zombie => {
+                // Create lightning effect
+                const lightning = document.createElement('div');
+                lightning.className = 'lightning-effect';
+                lightning.style.left = `${zombie.x * cellSize + 17.5}px`;
+                lightning.style.top = `${zombie.y * cellSize - 50}px`;
+                document.getElementById('maze').appendChild(lightning);
+                
+                setTimeout(() => lightning.remove(), 500);
+                
+                // Stun zombie
+                zombie.state = 'stunned';
+                zombie.stateTimer = 3; // 3 seconds
+                zombie.element.classList.add('zombie-stunned');
+            });
+            
+            makeZombiesAggressive();
+        }
+        
+        // Poison power-up: Damages zombies over time
+        function usePoison() {
+            playPoisonSound();
+            showAIVoice("Poison cloud! Zombies will take damage over time!");
+            
+            zombies.forEach(zombie => {
+                // Create poison effect
+                const poison = document.createElement('div');
+                poison.className = 'poison-effect';
+                poison.style.left = `${zombie.x * cellSize + 5}px`;
+                poison.style.top = `${zombie.y * cellSize + 5}px`;
+                document.getElementById('maze').appendChild(poison);
+                
+                setTimeout(() => poison.remove(), 1000);
+                
+                // Poison zombie
+                zombie.state = 'poisoned';
+                zombie.stateTimer = 5; // 5 seconds
+                zombie.element.classList.add('zombie-poisoned');
+            });
+            
+            makeZombiesAggressive();
+        }
+        
+        // Flamethrower power-up: Shoots fire in a direction
+        function useFlamethrower(direction) {
+            playFireSound();
+            showAIVoice("Flamethrower! Burn those exes!");
+            
+            // Shoot fire in the specified direction
+            let x = playerPosition.x;
+            let y = playerPosition.y;
+            
+            const shootFire = () => {
+                // Move in the specified direction
+                switch(direction) {
+                    case 'up':
+                        y -= 1;
+                        break;
+                    case 'down':
+                        y += 1;
+                        break;
+                    case 'left':
+                        x -= 1;
+                        break;
+                    case 'right':
+                        x += 1;
+                        break;
+                }
+                
+                if (x < 0 || x >= mazeLayout[0].length || 
+                    y < 0 || y >= mazeLayout.length || 
+                    mazeLayout[y][x] === 1) {
+                    return;
+                }
+                
+                // Create fire effect
+                const fire = document.createElement('div');
+                fire.className = 'flame';
+                fire.style.left = `${x * cellSize + 5}px`;
+                fire.style.top = `${y * cellSize + 5}px`;
+                document.getElementById('maze').appendChild(fire);
+                
+                setTimeout(() => fire.remove(), 500);
+                
+                // Check if fire hit a zombie
+                for (let i = zombies.length - 1; i >= 0; i--) {
+                    const zombie = zombies[i];
+                    if (x === zombie.x && y === zombie.y) {
+                        // Remove zombie
+                        zombie.element.remove();
+                        zombies.splice(i, 1);
+                        
+                        playZombieSound();
+                    }
+                }
+                
+                setTimeout(shootFire, 100);
+            };
+            
+            shootFire();
+            makeZombiesAggressive();
+        }
+        
+        // Ice power-up: Freezes all zombies
+        function useIce() {
+            playIceSound();
+            showAIVoice("Ice blast! All zombies are frozen!");
+            
+            zombies.forEach(zombie => {
+                // Create ice effect
+                const ice = document.createElement('div');
+                ice.className = 'ice-effect';
+                ice.style.left = `${zombie.x * cellSize + 5}px`;
+                ice.style.top = `${zombie.y * cellSize + 5}px`;
+                document.getElementById('maze').appendChild(ice);
+                
+                setTimeout(() => ice.remove(), 1000);
+                
+                // Freeze zombie
+                zombie.state = 'frozen';
+                zombie.stateTimer = 4; // 4 seconds
+                zombie.element.classList.add('zombie-frozen');
+            });
+            
+            makeZombiesAggressive();
+        }
+        
+        // Life power-up: Adds an extra life
+        function useLife() {
+            playPowerupSound();
+            playerLives++;
+            updateLivesDisplay();
+            showAIVoice("Extra life! You now have " + playerLives + " lives!");
+        }
+        
+        // Chain power-up: Removes a wall
+        function useChain() {
+            playChainSound();
+            showAIVoice("Blocking chains! A wall has been removed!");
+            
+            // Find a wall near the player to remove
+            const directions = [
+                { dx: 0, dy: -1 }, // up
+                { dx: 1, dy: 0 },  // right
+                { dx: 0, dy: 1 },  // down
+                { dx: -1, dy: 0 }  // left
+            ];
+            
+            for (const dir of directions) {
+                const x = playerPosition.x + dir.dx;
+                const y = playerPosition.y + dir.dy;
+                
+                if (x >= 0 && x < mazeLayout[0].length && 
+                    y >= 0 && y < mazeLayout.length && 
+                    mazeLayout[y][x] === 1) {
+                    
+                    // Remove wall
+                    mazeLayout[y][x] = 0;
+                    
+                    // Update visual
+                    const cells = document.querySelectorAll('.cell');
+                    cells.forEach(cell => {
+                        const cellX = parseInt(cell.style.left) / cellSize;
+                        const cellY = parseInt(cell.style.top) / cellSize;
+                        
+                        if (cellX === x && cellY === y) {
+                            cell.classList.remove('wall');
+                            cell.classList.add('path');
+                        }
+                    });
+                    
+                    // Create chain effect
+                    const chain = document.createElement('div');
+                    chain.className = 'chain-effect';
+                    chain.style.left = `${x * cellSize}px`;
+                    chain.style.top = `${y * cellSize}px`;
+                    document.getElementById('maze').appendChild(chain);
+                    
+                    setTimeout(() => chain.remove(), 1000);
+                    
+                    break;
+                }
+            }
+        }
+        
+        // Update zombie states
+        function updateZombieStates() {
+            for (let i = zombies.length - 1; i >= 0; i--) {
+                const zombie = zombies[i];
+                
+                // Update state timer
+                if (zombie.stateTimer > 0) {
+                    zombie.stateTimer -= 0.1;
+                    
+                    // Handle poison damage
+                    if (zombie.state === 'poisoned') {
+                        // Deal damage every second
+                        if (Math.floor(zombie.stateTimer) < Math.floor(zombie.stateTimer + 0.1)) {
+                            zombie.health -= 0.5;
+                            
+                            if (zombie.health <= 0) {
+                                // Remove zombie
+                                zombie.element.remove();
+                                zombies.splice(i, 1);
+                                playZombieSound();
+                                showAIVoice("A poisoned ex has been eliminated!");
+                                continue;
+                            }
+                        }
+                    }
+                    
+                    // Reset state when timer expires
+                    if (zombie.stateTimer <= 0) {
+                        zombie.state = 'normal';
+                        zombie.element.classList.remove('zombie-stunned', 'zombie-frozen', 'zombie-poisoned');
+                    }
+                }
+            }
+            
+            // Update aggression timer
+            if (zombieAggressionTimer > 0) {
+                zombieAggressionTimer -= 0.1;
+                
+                if (zombieAggressionTimer <= 0) {
+                    zombies.forEach(zombie => {
+                        if (zombie.state === 'aggressive') {
+                            zombie.state = 'normal';
+                            zombie.element.classList.remove('zombie-aggressive');
+                        }
+                    });
+                }
+            }
+        }
+        
+        // Level complete
+        function levelComplete() {
+            gameActive = false;
+            playWinSound();
+            showAIVoice("Congratulations! You've moved on from your exes!");
+            
+            // Create celebration effects
+            createCelebration();
+            
+            // Show level complete screen
+            document.getElementById('level-complete').style.display = 'flex';
+        }
+        
+        // Game over
+        function gameOver() {
+            gameActive = false;
+            playLoseSound();
+            showAIVoice("Game over! You couldn't move on from your exes.");
+            
+            // Show game over screen
+            document.getElementById('game-over').style.display = 'flex';
+        }
+        
+        // Create celebration effects (confetti and fireworks)
+        function createCelebration() {
+            const maze = document.getElementById('maze');
+            
+            // Create confetti
+            for (let i = 0; i < 100; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = `${Math.random() * 800}px`;
+                confetti.style.top = `${Math.random() * 600}px`;
+                confetti.style.backgroundColor = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+                
+                // Animate confetti falling
+                const duration = 1 + Math.random() * 2;
+                confetti.style.animation = `fall ${duration}s linear forwards`;
+                
+                maze.appendChild(confetti);
+                
+                // Remove confetti after animation
+                setTimeout(() => {
+                    confetti.remove();
+                }, duration * 1000);
+            }
+            
+            // Create fireworks sound effect
+            setTimeout(() => {
+                playSound(800, 0.1);
+                setTimeout(() => playSound(600, 0.1), 100);
+                setTimeout(() => playSound(400, 0.1), 200);
+            }, 500);
+        }
+        
+        // Game loop
+        function gameLoop() {
+            if (!gameActive) return;
+            
+            // Move zombies every 1 second
+            setInterval(() => {
+                if (gameActive) {
+                    moveZombies();
+                }
+            }, 1000);
+            
+            // Update zombie states
+            setInterval(() => {
+                if (gameActive) {
+                    updateZombieStates();
+                }
+            }, 100);
+        }
+        
+        // Add CSS animation for falling confetti
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fall {
+                to {
+                    transform: translateY(600px) rotate(360deg);
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+        
+        // Event listeners for keyboard controls
+        document.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+            
+            switch(key) {
+                case 'arrowup':
+                    e.preventDefault();
+                    movePlayer(0, -1);
+                    break;
+                case 'arrowdown':
+                    e.preventDefault();
+                    movePlayer(0, 1);
+                    break;
+                case 'arrowleft':
+                    e.preventDefault();
+                    movePlayer(-1, 0);
+                    break;
+                case 'arrowright':
+                    e.preventDefault();
+                    movePlayer(1, 0);
+                    break;
+                case '1':
+                    e.preventDefault();
+                    if (playerInventory[0]) {
+                        activePowerupSlot = 0;
+                        updateInventoryDisplay();
+                    }
+                    break;
+                case '2':
+                    e.preventDefault();
+                    if (playerInventory[1]) {
+                        activePowerupSlot = 1;
+                        updateInventoryDisplay();
+                    }
+                    break;
+                case '3':
+                    e.preventDefault();
+                    if (playerInventory[2]) {
+                        activePowerupSlot = 2;
+                        updateInventoryDisplay();
+                    }
+                    break;
+            }
+        });
+        
+        // Event listeners for buttons
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            playerLives = 3;
+            currentLevel = 1;
+            document.getElementById('game-over').style.display = 'none';
+            initGame();
+        });
+        
+        document.getElementById('next-level-btn').addEventListener('click', () => {
+            currentLevel++;
+            document.getElementById('level-complete').style.display = 'none';
+            initGame();
+        });
+        
+        // Start the game
+        initGame();
+    </script>
+</body>
+</html>
